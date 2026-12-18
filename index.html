@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>أخبارك – نموذج أولي</title>
+<meta name="claude:search" content="نموذج أولي لموقع تجميع أخبار عربي شبيه بنبض. الزائر يختار مصادر الأخبار التي تهمه، ثم يرى آخر أخبار كل مصدر في قسم مستقل مع علامتي عاجل ومهم. البيانات تجريبية. تصميم هادئ يعمل على الجوال والكمبيوتر.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#F2F5F7;--card:#fff;--ink:#14202B;--mute:#5B6B79;--line:#DCE3E8;--red:#C8283A;--redbg:#FBE7E9;--blue:#0B6E8A;--bluebg:#E1F1F6;--btn:#14202B;--btnink:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E151B;--card:#17212A;--ink:#E8EEF2;--mute:#9AABB8;--line:#2A3743;--red:#FF6B7A;--redbg:#3A1C22;--blue:#5CC3E0;--bluebg:#12313B;--btn:#E8EEF2;--btnink:#0E151B}}
+:root[data-theme="dark"]{--bg:#0E151B;--card:#17212A;--ink:#E8EEF2;--mute:#9AABB8;--line:#2A3743;--red:#FF6B7A;--redbg:#3A1C22;--blue:#5CC3E0;--bluebg:#12313B;--btn:#E8EEF2;--btnink:#0E151B}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;line-height:1.7}
+main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:26px;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 20px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:24px}
+.chip{display:flex;align-items:center;gap:8px;padding:10px 16px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:16px;cursor:pointer}
+.chip i{width:10px;height:10px;border-radius:50%}
+.chip[aria-pressed="true"]{border-color:var(--ink);font-weight:700}
+.chip:focus-visible,.btn:focus-visible,.tab:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.btn{background:var(--btn);color:var(--btnink);border:0;border-radius:12px;padding:12px 22px;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line);padding:8px 14px;font-size:14px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.tabs{display:flex;gap:8px;margin-bottom:20px}
+.tab{padding:7px 16px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--mute);font:inherit;font-size:14px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.flash{background:var(--redbg);border-right:4px solid var(--red);border-radius:10px;padding:14px 16px;margin-bottom:24px}
+.flash h2{margin:0 0 8px;font-size:16px;color:var(--red)}
+.flash a{display:block;color:var(--ink);text-decoration:none;padding:5px 0;font-size:15px}
+.flash small{color:var(--mute)}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:18px;overflow:hidden}
+section>h2{display:flex;align-items:center;gap:10px;margin:0;padding:14px 16px;font-size:18px;border-bottom:1px solid var(--line)}
+section>h2 i{width:12px;height:12px;border-radius:50%}
+.item{display:block;padding:12px 16px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
+.item:last-child{border-bottom:0}
+.item:hover{background:var(--bg)}
+.item p{margin:0 0 4px;font-size:16px}
+.meta{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mute)}
+.badge{padding:1px 9px;border-radius:6px;font-weight:700;font-size:12px}
+.b{background:var(--redbg);color:var(--red)}
+.i{background:var(--bluebg);color:var(--blue)}
+.empty{padding:16px;color:var(--mute)}
+.note{margin-top:28px;color:var(--mute);font-size:13px;text-align:center}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+let SRC=[],DATA={},loading=false,failed=false;
+let sel=[],filter="all",view="picker";
+try{const s=JSON.parse(localStorage.getItem("sources")||"[]");if(Array.isArray(s)&&s.length){sel=s;view="feed"}}catch(e){}
+function save(){try{localStorage.setItem("sources",JSON.stringify(sel))}catch(e){}}
+function mins(t){return Math.max(0,Math.round((Date.now()-new Date(t))/60000))}
+function ago(m){return m<60?"قبل "+m+" دقيقة":m<1440?"قبل "+Math.floor(m/60)+" ساعة":"قبل "+Math.floor(m/1440)+" يوم"}
+function get(id){return((DATA[id]&&DATA[id].items)||[]).map(x=>({k:x.kind,t:x.title,l:x.link,m:mins(x.time)}))}
+async function load(){loading=true;failed=false;render();
+try{const r=await fetch("/api/news?sources="+sel.join(","));if(!r.ok)throw 0;DATA=await r.json()}catch(e){failed=true}
+loading=false;render()}
+async function init(){
+try{const r=await fetch("/api/sources");SRC=(await r.json()).map(s=>[s.id,s.name,s.color])}catch(e){failed=true}
+sel=sel.filter(x=>SRC.some(s=>s[0]===x));if(!sel.length)view="picker";
+render();if(view==="feed")load()}
+function toggle(id){sel=sel.includes(id)?sel.filter(x=>x!==id):[...sel,id];render()}
+function go(v){view=v;if(v==="feed"){save();load()}else render()}
+function setF(f){filter=f;render()}
+function chips(){return '<div class="chips">'+SRC.map(s=>'<button class="chip" aria-pressed="'+sel.includes(s[0])+'" onclick="toggle(\''+s[0]+'\')"><i style="background:'+s[2]+'"></i>'+s[1]+'</button>').join("")+'</div>'}
+function item(x,name){const bd=x.k==="b"?'<span class="badge b">عاجل</span>':x.k==="i"?'<span class="badge i">مهم</span>':"";
+return '<a class="item" href="'+x.l+'" target="_blank" rel="noopener"><p>'+x.t+'</p><div class="meta">'+bd+'<span>'+ago(x.m)+'</span></div></a>'}
+function render(){
+const app=document.getElementById("app");
+if(view==="picker"){
+app.innerHTML='<h1>اختار مصادرك</h1><p class="sub">اضغط على المواقع اللي تحب تتابع أخبارها. تقدر تغيّرها في أي وقت.</p>'+chips()+'<button class="btn" '+(sel.length?"":"disabled")+' onclick="go(\'feed\')">عرض الأخبار ('+sel.length+')</button>';return}
+const flash=[];
+SRC.filter(s=>sel.includes(s[0])).forEach(s=>get(s[0]).filter(x=>x.k==="b").forEach(x=>flash.push([s[1],x])));
+let h='<div class="bar"><h1>أخبارك</h1><span><button class="btn ghost" onclick="load()">تحديث</button> <button class="btn ghost" onclick="go(\'picker\')">تعديل المصادر</button></span></div>';
+h+='<div class="tabs" role="tablist">'+[["all","الكل"],["b","عاجل"],["i","مهم"]].map(t=>'<button class="tab" role="tab" aria-selected="'+(filter===t[0])+'" onclick="setF(\''+t[0]+'\')">'+t[1]+'</button>').join("")+'</div>';
+if(loading)h+='<p class="sub">جاري تحميل الأخبار…</p>';
+if(failed)h+='<p class="sub">تعذر تحميل الأخبار. جرّب تاني بعد شوية.</p>';
+if(filter==="all"&&flash.length)h+='<div class="flash"><h2>آخر العاجل</h2>'+flash.map(f=>'<a href="'+f[1].l+'" target="_blank" rel="noopener">'+f[1].t+' <small>– '+f[0]+' – '+ago(f[1].m)+'</small></a>').join("")+'</div>';
+SRC.filter(s=>sel.includes(s[0])).forEach(s=>{
+const list=get(s[0]).filter(x=>filter==="all"||x.k===filter);
+h+='<section><h2><i style="background:'+s[2]+'"></i>'+s[1]+'</h2>'+(list.length?list.map(x=>item(x)).join(""):'<div class="empty">'+(DATA[s[0]]&&DATA[s[0]].error?"تعذر جلب أخبار هذا المصدر دلوقتي.":"مفيش أخبار في هذا القسم دلوقتي.")+'</div>')+'</section>'});
+h+='<p class="note">الأخبار بتتحدث تلقائيًا كل ٥ دقايق تقريبًا.</p>';
+app.innerHTML=h}
+init();
+</script>
+</body>
+</html>
